@@ -1,0 +1,21 @@
+# Keep the build context (and image) small.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Raw dataset is only needed for training, not for serving.
+data/
+
+# The NumPy model isn't used by the web app.
+models/*.npz
+
+# Dev / VCS noise
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+*.swp
+README.md

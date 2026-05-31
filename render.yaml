@@ -1,0 +1,16 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Deploys the FastAPI app as a Docker web service.
+services:
+  - type: web
+    name: fashion-mnist-nn
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    # Render injects $PORT; the Dockerfile CMD binds uvicorn to it
+    # (falling back to 10000 locally).
+    envVars:
+      - key: PORT
+        value: 10000
+    healthCheckPath: /
+    autoDeploy: true

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fashion-MNIST Classifier</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #1a1d27;
+      --panel-2: #232733;
+      --text: #e6e8ee;
+      --muted: #9aa0b0;
+      --accent: #6c8cff;
+      --border: #2c3140;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    /* ── Header ───────────────────────────────────── */
+    header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.6rem, 4vw, 2.1rem);
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-top: 24px;
+    }
+
+    h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 14px;
+      font-weight: 600;
+    }
+
+    /* ── Upload button ────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.05s ease, filter 0.15s ease;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: translateY(1px); }
+    .hint { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+
+    /* ── Sample thumbnails ────────────────────────── */
+    .samples {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .samples { grid-template-columns: repeat(3, 1fr); }
+    }
+    .sample {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s ease, transform 0.05s ease;
+    }
+    .sample:hover { border-color: var(--accent); }
+    .sample:active { transform: translateY(1px); }
+    .sample img {
+      width: 100%;
+      aspect-ratio: 1;
+      image-rendering: pixelated;
+      background: #000;
+      border-radius: 6px;
+      display: block;
+    }
+    .sample span {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* ── Results panel ────────────────────────────── */
+    #results { display: none; }
+    #results.show { display: block; }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .preview {
+      width: 72px;
+      height: 72px;
+      border-radius: 10px;
+      image-rendering: pixelated;
+      background: #000;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .pred-name {
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .pred-conf { color: var(--muted); font-size: 0.95rem; margin-top: 2px; }
+    .pred-conf b { color: var(--accent); }
+
+    /* ── Probability bars ─────────────────────────── */
+    .bars { display: flex; flex-direction: column; gap: 8px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 48px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+    .bar-label { color: var(--muted); text-align: right; white-space: nowrap; }
+    .bar-track {
+      background: var(--panel-2);
+      border-radius: 6px;
+      height: 18px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 6px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-val { font-variant-numeric: tabular-nums; color: var(--text); }
+    .bar-row.top .bar-label,
+    .bar-row.top .bar-val { color: var(--text); font-weight: 600; }
+
+    .loading { color: var(--muted); font-size: 0.95rem; }
+    .error {
+      color: #ff8a8a;
+      background: rgba(255, 80, 80, 0.08);
+      border: 1px solid rgba(255, 80, 80, 0.25);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Fashion-MNIST Classifier</h1>
+      <p>Upload a clothing image and a neural network (built from scratch, ported to PyTorch) guesses what it is.</p>
+    </header>
+
+    <!-- Upload -->
+    <section class="card">
+      <h2>Upload image</h2>
+      <button class="btn" id="uploadBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Choose an image
+      </button>
+      <input type="file" id="fileInput" accept="image/*" hidden />
+      <div class="hint">PNG or JPG. It’s resized to 28×28 grayscale, just like the training data.</div>
+    </section>
+
+    <!-- Samples -->
+    <section class="card">
+      <h2>Or try a sample</h2>
+      <div class="samples" id="samples"></div>
+    </section>
+
+    <!-- Results -->
+    <section class="card" id="results">
+      <h2>Result</h2>
+      <div id="resultBody"></div>
+    </section>
+  </div>
+
+  <script>
+    // The 6 pre-generated sample images (app/static/samples/), served at /static.
+    const SAMPLES = [
+      { file: "tshirt.png",    label: "T-shirt" },
+      { file: "trouser.png",   label: "Trouser" },
+      { file: "dress.png",     label: "Dress" },
+      { file: "sneaker.png",   label: "Sneaker" },
+      { file: "bag.png",       label: "Bag" },
+      { file: "ankleboot.png", label: "Ankle boot" },
+    ];
+
+    // Distinct color per class index (0-9), used for the probability bars.
+    const COLORS = [
+      "#6c8cff", "#46c9a0", "#f0a23b", "#e2607b", "#b07cff",
+      "#4cb7e8", "#e8d24c", "#ff7d5c", "#7ddc6b", "#d36cd0",
+    ];
+
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const samplesEl = document.getElementById("samples");
+    const resultsEl = document.getElementById("results");
+    const resultBody = document.getElementById("resultBody");
+
+    // ── Build sample thumbnails ──
+    SAMPLES.forEach(({ file, label }) => {
+      const src = `/static/samples/${file}`;
+      const el = document.createElement("div");
+      el.className = "sample";
+      el.innerHTML = `<img src="${src}" alt="${label}" /><span>${label}</span>`;
+      // Clicking a sample fetches the PNG and sends it to /predict.
+      el.addEventListener("click", () => classifyFromUrl(src, label));
+      samplesEl.appendChild(el);
+    });
+
+    // ── Upload handling ──
+    uploadBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files.length) {
+        const file = fileInput.files[0];
+        classify(file, URL.createObjectURL(file));
+      }
+    });
+
+    // Fetch a sample URL as a blob, then classify it.
+    async function classifyFromUrl(url, label) {
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        classify(new File([blob], label, { type: blob.type }), url);
+      } catch (e) {
+        showError("Couldn’t load the sample image.");
+      }
+    }
+
+    // ── Core: POST the image to /predict and render the result ──
+    async function classify(file, previewUrl) {
+      showLoading(previewUrl);
+      const form = new FormData();
+      form.append("file", file);
+      try {
+        const res = await fetch("/predict", { method: "POST", body: form });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `Request failed (${res.status})`);
+        }
+        const data = await res.json();
+        render(data, previewUrl);
+      } catch (e) {
+        showError(e.message || "Something went wrong.");
+      }
+    }
+
+    function showLoading(previewUrl) {
+      resultsEl.classList.add("show");
+      resultBody.innerHTML = `
+        <div class="result-head">
+          ${previewUrl ? `<img class="preview" src="${previewUrl}" alt="input" />` : ""}
+          <div class="loading">Classifying…</div>
+        </div>`;
+      resultsEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function showError(msg) {
+      resultsEl.classList.add("show");
+      resultBody.innerHTML = `<div class="error">${msg}</div>`;
+    }
+
+    function render(data, previewUrl) {
+      // Sort all 10 classes by probability, descending.
+      const entries = Object.entries(data.probabilities)
+        .sort((a, b) => b[1] - a[1]);
+      // Keep stable class-index colors by mapping name → its original order.
+      const order = Object.keys(data.probabilities);
+
+      const bars = entries.map(([name, prob], i) => {
+        const pct = (prob * 100);
+        const colorIdx = order.indexOf(name);
+        return `
+          <div class="bar-row ${i === 0 ? "top" : ""}">
+            <div class="bar-label">${name}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="background:${COLORS[colorIdx]}" data-w="${pct.toFixed(2)}%"></div>
+            </div>
+            <div class="bar-val">${pct.toFixed(1)}%</div>
+          </div>`;
+      }).join("");
+
+      resultBody.innerHTML = `
+        <div class="result-head">
+          ${previewUrl ? `<img class="preview" src="${previewUrl}" alt="input" />` : ""}
+          <div>
+            <div class="pred-name">${data.prediction}</div>
+            <div class="pred-conf">Confidence <b>${data.confidence}%</b></div>
+          </div>
+        </div>
+        <div class="bars">${bars}</div>`;
+
+      // Animate bar widths after they're in the DOM.
+      requestAnimationFrame(() => {
+        resultBody.querySelectorAll(".bar-fill").forEach((el) => {
+          el.style.width = el.dataset.w;
+        });
+      });
+    }
+  </script>
+</body>
+</html>

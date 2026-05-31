@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+
+# Data (re-downloadable)
+data/*.gz
+
+# Models (re-trainable, or use Git LFS)
+models/*.npz
+models/*.pt
+# ...but the PyTorch model IS needed for deployment, so keep it tracked.
+!models/model_pytorch.pt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
